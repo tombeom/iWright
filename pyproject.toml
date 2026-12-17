@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iwright"
+version = "0.4.1"
+description = "Synchronous Python automation for a paired iOS device over Wi-Fi"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["pymobiledevice3==11.77.0", "bpylist2==4.1.1"]
+
+[tool.setuptools]
+packages = ["iwright"]
