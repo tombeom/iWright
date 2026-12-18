@@ -1,5 +1,28 @@
 """Convert normalized coordinates and dispatch HID touch reports."""
-from pymobiledevice3.remote.core_device.hid_service import touch_session
+import asyncio
+from contextlib import asynccontextmanager
+
+from pymobiledevice3.remote.core_device.hid_service import (
+    UniversalHIDServiceService, touch_session as mirrored_session,
+)
+
+
+@asynccontextmanager
+async def touch_session(rsd):
+    """Avoid starting screen capture for a touch on verified iOS versions."""
+    version = str(getattr(rsd, "product_version", "")).split(".")
+    if version[:2] != ["27", "3"]:
+        async with mirrored_session(rsd) as service:
+            yield service
+        return
+
+    # On 27.3 the main digitizer works independently of the media stream.
+    # Starting that stream can obscure the app during the entire gesture.
+    # Never retry a dispatched gesture on another transport.
+    async with UniversalHIDServiceService(rsd) as service:
+        await asyncio.sleep(.3)
+        yield service
+        await asyncio.sleep(.1)
 
 
 def point(x, y):

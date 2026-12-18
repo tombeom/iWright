@@ -4,7 +4,7 @@ import threading
 from contextlib import AsyncExitStack, contextmanager
 from pathlib import Path
 
-from . import power, touch, keyboard
+from . import power, touch, keyboard, apps, metrics
 from .connection import session
 from .locator import Locator
 from .touch import point
@@ -65,6 +65,34 @@ class IDevice:
     def list_apps(self, timeout=30):
         """Return CoreDevice app records, excluding hidden and internal apps."""
         return self._call(self._backend.list_apps(), timeout)
+
+    def running_apps(self, installed=None):
+        """Return bundle ID to PID, optionally reusing list_apps()."""
+        return self._call(apps.running_apps(self._backend.rsd, installed), 30)
+
+    def is_running(self, bundle_id):
+        return bundle_id in self.running_apps()
+
+    def terminate(self, bundle_id):
+        return self._call(apps.terminate(self._backend.rsd, bundle_id), 30)
+
+    def restart(self, bundle_id):
+        return self.launch(bundle_id, restart=True)
+
+    def battery(self):
+        return self._call(metrics.battery(self._backend.client))
+
+    def performance(self, detailed=True):
+        return self._call(metrics.performance(self._backend.rsd, detailed))
+
+    def volume_up(self):
+        self._call(power.button(self._backend.rsd, 0xe9))
+
+    def volume_down(self):
+        self._call(power.button(self._backend.rsd, 0xea))
+
+    def mute(self):
+        self._call(power.button(self._backend.rsd, 0xe2))
 
     def launch(self, bundle_id, *, restart=False):
         return self._call(self._backend.launch(bundle_id, restart=restart))

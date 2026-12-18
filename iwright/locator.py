@@ -150,6 +150,48 @@ class Locator:
         sequence = keyboard.strokes(text, layout)
         self.device._call(self._click(text, typing=(sequence, delay)), timeout)
 
+    def activate(self, *, caption, expect, timeout=40):
+        """Experimental AX press. Require the exact inspector caption and a new UI marker.
+
+        Inspecting may scroll the app. An unconfirmed action is never replayed.
+        """
+        if not self.name or not self.exact or self.index is not None:
+            raise ValueError("Activation requires a unique exact name")
+        if not isinstance(expect, Locator) or expect.device is not self.device:
+            raise ValueError("Expected a locator on the same device")
+        if not normalize(caption).startswith(self.name + ",") and normalize(caption) != self.name:
+            raise ValueError("Caption must match the target name")
+        return self.device._call(self._activate(normalize(caption), expect), timeout)
+
+    async def _activate(self, caption, expect):
+        from pymobiledevice3.services.accessibilityaudit import AccessibilityAudit
+
+        backend = self.device._backend
+        screen, item = await self._wait(stable=True)
+        if item.role != "button" or expect._all(screen):
+            raise InputVerificationError("Expected a button and an absent result marker")
+        async with AccessibilityAudit(backend.rsd) as audit:
+            async for focus in audit.iter_elements():
+                if normalize(focus.caption or "") != caption:
+                    continue
+                identifier = focus.element.identifier
+                if len(identifier) < 4 or int.from_bytes(identifier[:4], "little") != item.key[0]:
+                    raise InputVerificationError("The focused app changed")
+                current = await backend.read()
+                target = self._match(current)
+                if not target or target.key != item.key or not target.enabled or expect._all(current):
+                    raise InputVerificationError("Target changed during inspection")
+                await audit.perform_press(identifier)
+                await asyncio.sleep(.3)
+                break
+            else:
+                raise LookupError("Inspector did not find the specified caption")
+        for _ in range(3):
+            if result := expect._match(await backend.read()):
+                return result
+            await asyncio.sleep(.25)
+        raise InputVerificationError("AX action unconfirmed; no touch was retried")
+
     def click(self, timeout=20):
         self.device._call(self._click(), timeout)
 

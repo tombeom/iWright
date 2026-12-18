@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "iwright"
-version = "0.4.1"
+version = "0.5.0"
 description = "Synchronous Python automation for a paired iOS device over Wi-Fi"
 readme = "README.md"
 license = "GPL-3.0-or-later"

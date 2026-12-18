@@ -1,4 +1,6 @@
 """Synchronous device automation over Wi-Fi."""
+from .live import keyboard_session
+from .discovery import discover
 from .accessibility import Element, Screen
 from .exceptions import (
     AmbiguousElementError, DeviceIdentityError, DeviceStateError, IDeviceError,
@@ -8,6 +10,6 @@ from .locator import Locator
 from .idevice import IDevice, sync_idevice
 
 __all__ = [
-    "sync_idevice", "IDevice", "Locator", "Element", "Screen", "IDeviceError",
+    "keyboard_session", "discover", "sync_idevice", "IDevice", "Locator", "Element", "Screen", "IDeviceError",
     "AmbiguousElementError", "DeviceIdentityError", "DeviceStateError", "InputVerificationError", "MissingAppFrame",
 ]
